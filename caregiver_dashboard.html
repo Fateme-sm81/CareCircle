@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <title>Caregiver Dashboard – Care Circle</title>
+    <style>
+        .tab-btn.active { color: #008080 !important; border-bottom: 3px solid #008080 !important; font-weight: 600; }
+        .status-given  { color: #008080; font-weight: 600; }
+        .status-missed { color: #cc0000; font-weight: 600; }
+        .status-pending { color: #888; }
+        .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; }
+    </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark static-top">
+    <div class="container">
+        <a class="navbar-brand">
+            <img src="logo_darkbg.png" alt="Care Circle Logo" height="36">
+            <span class="fw-bold fs-4 text-uppercase" style="color:white"> Care Circle | </span>
+            <span class="ms-2 fw-light fs-6 text-white">Elder Care Home Management</span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarMain">
+            <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+                <li class="nav-item"><a class="nav-link active" href="caregiver_dashboard.html"><i class="fa-regular fa-house me-1"></i>Home</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" data-bs-toggle="modal" data-bs-target="#editProfileModal"><i class="fa-regular fa-user me-1"></i>Edit Profile</a></li>
+                <li class="nav-item"><a class="nav-link" href="#"><i class="fa-regular fa-envelope me-1"></i>Messages</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="logout()"><i class="bi bi-box-arrow-right me-1"></i>Logout</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- TOAST -->
+<div class="toast-container">
+    <div id="mainToast" class="toast align-items-center text-white bg-success border-0" role="alert" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body" id="toastMsg">Done.</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
+<div class="container mt-4">
+
+    <!-- PROFILE HEADER -->
+    <div class="p-4 bg-white border rounded shadow-sm text-center mb-4">
+        <img src="image.png" alt="Caregiver Profile" class="rounded-circle mb-3" height="80"
+             onerror="this.src='https://ui-avatars.com/api/?name=Caregiver&background=444&color=fff&size=80'">
+        <h1>Welcome to the Caregiver Dashboard</h1>
+        <p class="text-muted small mb-0">Caregiver · Care Circle Management Portal</p>
+    </div>
+
+    <!-- RESIDENT SELECTOR -->
+    <div class="card mb-4 border-0 shadow-sm">
+        <div class="card-body bg-white border rounded d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <span class="text-muted small fw-bold text-uppercase">Currently Assisting</span>
+                <h5 class="fw-bold mb-0" style="color: #008080;" id="resident-name-display">No Resident Selected</h5>
+            </div>
+            <div class="d-flex gap-2">
+                <select class="form-select form-select-sm" id="residentSelect" style="min-width:200px;" onchange="selectResident()">
+                    <option value="" selected disabled>Select assigned resident...</option>
+                </select>
+                <input type="text" id="searchResident" class="form-control form-control-sm" placeholder="Search name..." oninput="liveSearchResident()" style="min-width:160px;">
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN TABS -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white p-0 border-bottom">
+            <ul class="nav nav-tabs border-0" id="caregiverTab" role="tablist">
+                <li class="nav-item">
+                    <button class="nav-link active fw-bold text-dark px-4 py-3 border-0 tab-btn" data-bs-toggle="tab" data-bs-target="#vitals-pane">
+                        <i class="bi bi-heart-pulse me-2"></i>Health Vitals
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link fw-bold text-dark px-4 py-3 border-0 tab-btn" data-bs-toggle="tab" data-bs-target="#meds-pane">
+                        <i class="bi bi-capsule me-2"></i>Medications
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link fw-bold text-dark px-4 py-3 border-0 tab-btn" data-bs-toggle="tab" data-bs-target="#logs-pane">
+                        <i class="bi bi-journal-text me-2"></i>Daily Logs
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link fw-bold text-dark px-4 py-3 border-0 tab-btn" data-bs-toggle="tab" data-bs-target="#history-pane">
+                        <i class="bi bi-clock-history me-2"></i>Health History
+                    </button>
+                </li>
+            </ul>
+        </div>
+
+        <div class="card-body p-4 bg-white border-top-0 border rounded-bottom">
+            <div class="tab-content" id="caregiverTabContent">
+
+                <!-- VITALS PANE -->
+                <div class="tab-pane fade show active" id="vitals-pane" role="tabpanel">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h6 class="fw-bold m-0" style="color: #008080;">Vital Signs Log</h6>
+                        <button type="button" class="btn btn-sm text-white px-3" style="background-color: #008080;" data-bs-toggle="modal" data-bs-target="#vitalsModal">
+                            <i class="bi bi-plus-lg me-1"></i> New Entry
+                        </button>
+                    </div>
+                    <div class="mb-3 d-flex gap-2 align-items-center">
+                        <input type="date" id="vitalsFilterDate" class="form-control form-control-sm" style="width:180px;" onchange="renderVitalsTable()">
+                        <button class="btn btn-sm btn-outline-secondary" onclick="clearVitalsFilter()">Clear Filter</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm small align-middle">
+                            <thead class="table-light text-muted">
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>BP (mmHg)</th>
+                                    <th>Blood Sugar (mg/dL)</th>
+                                    <th>Temp (°C)</th>
+                                    <th>Heart Rate</th>
+                                    <th>Abnormal Flags</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="vitalsTableBody">
+                                <tr><td colspan="7" class="text-center text-muted py-4">No health records yet. Click "New Entry" to add.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- MEDICATIONS PANE -->
+                <div class="tab-pane fade" id="meds-pane" role="tabpanel">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h6 class="fw-bold mb-0" style="color: #008080;">Medication Administration Record (MAR)</h6>
+                        <button class="btn btn-sm text-white px-3" style="background-color: #008080;" data-bs-toggle="modal" data-bs-target="#addMedModal">
+                            <i class="bi bi-plus-lg me-1"></i>Add Medication
+                        </button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle border">
+                            <thead class="table-light small">
+                                <tr>
+                                    <th>Medication</th>
+                                    <th>Dosage</th>
+                                    <th>Scheduled Time</th>
+                                    <th>Status</th>
+                                    <th>Time Administered</th>
+                                    <th class="text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="medsTableBody">
+                                <tr><td colspan="6" class="text-center text-muted py-4">No medications scheduled. Click "Add Medication" to begin.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- DAILY LOGS PANE -->
+                <div class="tab-pane fade" id="logs-pane" role="tabpanel">
+                    <h6 class="fw-bold mb-4">Observation Logs</h6>
+                    <form id="caregiverLogForm">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="small fw-bold text-muted">Log Type</label>
+                                <select id="log_type" class="form-select form-select-sm">
+                                    <option value="routine">Routine Check</option>
+                                    <option value="behavioral">Behavioral Issue</option>
+                                    <option value="physical">Physical Concern</option>
+                                </select>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="small fw-bold text-muted">Note / Observation</label>
+                                <input type="text" id="log_note_input" class="form-control form-control-sm" placeholder="Brief note...">
+                            </div>
+                            <div class="col-12">
+                                <textarea id="log_content" class="form-control form-control-sm" rows="3" placeholder="Describe observation in detail..."></textarea>
+                            </div>
+                            <div class="col-12 text-end">
+                                <button type="button" class="btn btn-sm btn-dark px-4" onclick="saveLog()">
+                                    <i class="bi bi-save me-1"></i>Save Entry
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                    <!-- Log history table -->
+                    <div class="table-responsive mt-4">
+                        <table class="table table-sm table-hover">
+                            <thead class="table-light"><tr><th>Date/Time</th><th>Resident</th><th>Type</th><th>Note</th><th></th></tr></thead>
+                            <tbody id="logsTableBody">
+                                <tr><td colspan="5" class="text-muted small text-center py-3">No logs recorded yet.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- HEALTH HISTORY PANE -->
+                <div class="tab-pane fade" id="history-pane" role="tabpanel">
+                    <h6 class="fw-bold mb-3" style="color: #008080;">Search Health History</h6>
+                    <div class="row g-2 mb-3 align-items-end">
+                        <div class="col-md-4">
+                            <label class="small fw-bold text-muted">Search by Resident Name</label>
+                            <input type="text" id="hist_name" class="form-control form-control-sm" placeholder="Enter name...">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="small fw-bold text-muted">Filter by Date</label>
+                            <input type="date" id="hist_date" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-dark btn-sm w-100" onclick="searchHistory()">
+                                <i class="bi bi-search me-1"></i>Search
+                            </button>
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-outline-secondary btn-sm w-100" onclick="clearHistory()">Clear</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm">
+                            <thead class="table-light">
+                                <tr><th>Date/Time</th><th>Resident</th><th>BP</th><th>Sugar</th><th>Temp</th><th>HR</th><th>Status</th></tr>
+                            </thead>
+                            <tbody id="historyTableBody">
+                                <tr><td colspan="7" class="text-muted text-center py-4">Use the search fields above to find records.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- HEALTH TREND ALERTS -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header text-white fw-bold" style="background-color: #343a40;">
+            <i class="bi bi-lightning-charge-fill text-warning me-2"></i>Health Trend Alerts
+        </div>
+        <div class="list-group list-group-flush" id="trend_alerts">
+            <div class="list-group-item small text-muted text-center py-4">
+                No critical health alerts at this time.
+            </div>
+        </div>
+    </div>
+
+    <!-- EMERGENCY NOTICE -->
+    <div class="card shadow-sm border-0 bg-light p-3 border-start border-4 border-danger mb-4">
+        <h6 class="fw-bold text-danger mb-1 small"><i class="bi bi-exclamation-triangle-fill me-2"></i>Emergency Notice</h6>
+        <p class="mb-0 small text-muted">Updates are logged every 4–6 hours. For immediate concerns, call the office directly.</p>
+    </div>
+
+</div><!-- /container -->
+
+<!-- ====== MODALS ====== -->
+
+<!-- ADD VITALS MODAL -->
+<div class="modal fade" id="vitalsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0">
+            <div class="modal-header text-white" style="background-color: #008080;">
+                <h6 class="modal-title fw-bold"><i class="bi bi-heart-pulse me-2"></i>Add Health Record</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="vitals_edit_idx" value="-1">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label class="small fw-bold">BP Systolic (mmHg)</label>
+                        <input type="number" id="v_systolic" class="form-control form-control-sm" placeholder="e.g. 120">
+                    </div>
+                    <div class="col-6">
+                        <label class="small fw-bold">BP Diastolic (mmHg)</label>
+                        <input type="number" id="v_diastolic" class="form-control form-control-sm" placeholder="e.g. 80">
+                    </div>
+                    <div class="col-6">
+                        <label class="small fw-bold">Blood Sugar (mg/dL)</label>
+                        <input type="number" id="v_sugar" step="0.01" class="form-control form-control-sm" placeholder="e.g. 95">
+                    </div>
+                    <div class="col-6">
+                        <label class="small fw-bold">Temperature (°C)</label>
+                        <input type="number" id="v_temp" step="0.1" class="form-control form-control-sm" placeholder="e.g. 36.6">
+                    </div>
+                    <div class="col-6">
+                        <label class="small fw-bold">Heart Rate (bpm)</label>
+                        <input type="number" id="v_hr" class="form-control form-control-sm" placeholder="e.g. 72">
+                    </div>
+                    <div class="col-6">
+                        <label class="small fw-bold">Mood</label>
+                        <select id="v_mood" class="form-select form-select-sm">
+                            <option value="">— optional —</option>
+                            <option>Happy</option><option>Neutral</option><option>Sad</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="small fw-bold">Notes</label>
+                        <textarea id="v_notes" class="form-control form-control-sm" rows="2" placeholder="Optional notes..."></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sm text-white" style="background-color: #008080;" onclick="saveVitals()">Save Record</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ADD MEDICATION MODAL -->
+<div class="modal fade" id="addMedModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0">
+            <div class="modal-header text-white" style="background-color: #008080;">
+                <h6 class="modal-title fw-bold"><i class="bi bi-capsule me-2"></i>Add Medication</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="medicationsContainer">
+                    <div class="med-entry border rounded p-3 mb-2" id="med_entry_0">
+                        <div class="row g-2">
+                            <div class="col-12">
+                                <label class="small fw-bold">Medication Name *</label>
+                                <input type="text" class="form-control form-control-sm med_name" placeholder="e.g. Metformin">
+                            </div>
+                            <div class="col-6">
+                                <label class="small fw-bold">Dosage *</label>
+                                <input type="text" class="form-control form-control-sm med_dosage" placeholder="e.g. 500mg">
+                            </div>
+                            <div class="col-6">
+                                <label class="small fw-bold">Scheduled Time *</label>
+                                <input type="time" class="form-control form-control-sm med_time">
+                            </div>
+                            <div class="col-6">
+                                <label class="small fw-bold">Start Date</label>
+                                <input type="date" class="form-control form-control-sm med_start">
+                            </div>
+                            <div class="col-6">
+                                <label class="small fw-bold">End Date</label>
+                                <input type="date" class="form-control form-control-sm med_end">
+                            </div>
+                            <div class="col-12">
+                                <label class="small fw-bold">Instructions</label>
+                                <input type="text" class="form-control form-control-sm med_instructions" placeholder="e.g. Take with food">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary mt-1" onclick="addAnotherMed()">
+                    <i class="bi bi-plus me-1"></i>Add Another Medication
+                </button>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sm text-white" style="background-color: #008080;" onclick="saveMedications()">Save All</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- EDIT PROFILE MODAL -->
+<div class="modal fade" id="editProfileModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0">
+            <div class="modal-header text-white" style="background-color: #444;">
+                <h6 class="modal-title fw-bold"><i class="bi bi-person-gear me-2"></i>Edit My Profile</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="small fw-bold text-muted">Full Name</label><input type="text" id="prof_name" class="form-control form-control-sm" value="Caregiver Name"></div>
+                <div class="mb-2"><label class="small fw-bold text-muted">Email</label><input type="email" id="prof_email" class="form-control form-control-sm" value="caregiver@carecircle.ca"></div>
+                <div class="mb-2"><label class="small fw-bold text-muted">Phone</label><input type="tel" id="prof_phone" class="form-control form-control-sm" placeholder="Phone number"></div>
+                <div class="mb-2"><label class="small fw-bold text-muted">Profile Image</label><input type="file" class="form-control form-control-sm" accept="image/*"></div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sm text-white" style="background-color:#444;" onclick="saveProfile()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FOOTER -->
+<footer class="text-center text-lg-start text-white mt-5" style="background-color:darkslategrey">
+    <div class="container p-4 pb-0">
+        <div class="row">
+            <div class="col-lg-3 col-md-6 mb-4">
+                <div class="d-flex align-items-center mb-2">
+                    <img src="logo_darkbg.png" alt="Logo" height="30" class="me-2">
+                    <span class="fs-4 fw-normal text-uppercase">Care Circle</span>
+                </div>
+                <p class="small">Community | Support | Guidance</p>
+                <ul class="list-unstyled mb-0" style="line-height: 1.2;">
+                    <li class="mb-1"><i class="bi bi-geo-alt-fill me-2 small"></i><strong>Address:</strong> <span class="small">12666 72nd Ave, Surrey, BC</span></li>
+                    <li class="mb-1"><i class="bi bi-telephone-fill me-2 small"></i><span class="small">+1 (123) 456-7890</span></li>
+                    <li class="mb-1"><i class="bi bi-envelope-fill me-2 small"></i><span class="small">support@carecircle.ca</span></li>
+                    <li><i class="bi bi-clock-fill me-2 small"></i><span class="small">Admin Office: 9:00 AM – 5:00 PM</span></li>
+                </ul>
+            </div>
+            <div class="col-lg-2 col-md-6 mb-4 mb-md-0">
+                <h5>Company Info</h5>
+                <ul class="list-unstyled mb-0">
+                    <li><a href="#" class="text-white text-decoration-none small">About Us</a></li>
+                    <li><a href="#" class="text-white text-decoration-none small">Our Mission</a></li>
+                    <li><a href="#" class="text-white text-decoration-none small">Our Vision</a></li>
+                    <li><a href="#" class="text-white text-decoration-none small">Careers</a></li>
+                </ul>
+            </div>
+            <div class="col-lg-2 col-md-6 mb-4 mb-md-0">
+                <h5>Quick Navigation</h5>
+                <ul class="list-unstyled mb-0">
+                    <li><a href="admin_dashboard.html" class="text-white text-decoration-none small">Admin Dashboard</a></li>
+                    <li><a href="caregiver_dashboard.html" class="text-white text-decoration-none small">Caregiver Portal</a></li>
+                    <li><a href="resident_dashboard.html" class="text-white text-decoration-none small">Resident View</a></li>
+                    <li><a href="family_dashboard.html" class="text-white text-decoration-none small">Family Access</a></li>
+                </ul>
+            </div>
+            <div class="col-lg-2 col-md-6 mb-4 mb-md-0">
+                <h5>Help &amp; Resources</h5>
+                <ul class="list-unstyled mb-0">
+                    <li><a href="#" class="text-white text-decoration-none small">Help Center</a></li>
+                    <li><a href="#" class="text-white text-decoration-none small">Emergency Protocol</a></li>
+                    <li><a href="#" class="text-white text-decoration-none small">Privacy &amp; Data Security</a></li>
+                    <li><a href="#" class="text-white text-decoration-none small">Report an Issue</a></li>
+                </ul>
+            </div>
+            <div class="col-lg-2 col-md-6 mb-4 mb-md-0">
+                <h5>Legal</h5>
+                <ul class="list-unstyled mb-0">
+                    <li><a href="#" class="text-white text-decoration-none small">Terms of Service</a></li>
+                    <li><a href="#" class="text-white text-decoration-none small">Privacy Policy</a></li>
+                    <li><a href="#" class="text-white text-decoration-none small">Contact Support</a></li>
+                    <li><a href="#" class="text-white text-decoration-none small">Health Compliance</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <hr class="mb-4">
+    <section class="">
+        <p class="d-flex justify-content-center align-items-center">
+            <span class="me-3">Are you a family member? Register here to monitor resident wellbeing</span>
+            <button type="button" class="btn btn-outline-light btn-rounded" onclick="window.location.href='family_registration.html'"> Family Sign up!</button>
+        </p>
+    </section>
+    <hr class="mb-4">
+    <section class="mb-4 text-center">
+        <a class="btn btn-outline-light btn-floating m-1" href="#!"><i class="fa-brands fa-facebook"></i></a>
+        <a class="btn btn-outline-light btn-floating m-1" href="#!"><i class="fa-brands fa-google"></i></a>
+        <a class="btn btn-outline-light btn-floating m-1" href="#!"><i class="fa-brands fa-instagram"></i></a>
+        <a class="btn btn-outline-light btn-floating m-1" href="#!"><i class="fa-brands fa-linkedin"></i></a>
+    </section>
+    <div class="text-center p-3" style="background-color: rgba(0,0,0,0.2)">
+        © 2026 Care Circle. All rights reserved. | Designed for educational purposes. | Developed by INFO 2413 Team 6
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="api.js"></script>
+<script>
+// =========================================================
+//  Caregiver Dashboard — connected to MySQL via PHP API
+// =========================================================
+const currentUser = requireAuth(['CAREGIVER', 'ADMIN']);
+let selectedResident = null;
+
+function showToast(msg, type='success') {
+    const t = document.getElementById('mainToast');
+    t.className = `toast align-items-center text-white bg-${type} border-0`;
+    document.getElementById('toastMsg').textContent = msg;
+    bootstrap.Toast.getOrCreateInstance(t).show();
+}
+
+// =========================================================
+//  RESIDENT SELECTOR — loads from DB (assigned residents)
+// =========================================================
+async function initResidentSelect() {
+    const data = await api.get('users', 'residents');
+    const sel  = document.getElementById('residentSelect');
+    sel.innerHTML = '<option value="" selected disabled>Select assigned resident...</option>';
+    (data || []).forEach(r => {
+        sel.innerHTML += `<option value="${r.resident_id}">${r.full_name} (Room ${r.room_number||'?'})</option>`;
+    });
+}
+initResidentSelect();
+
+function selectResident() {
+    const sel = document.getElementById('residentSelect');
+    const rid = parseInt(sel.value);
+    const name = sel.options[sel.selectedIndex].text;
+    selectedResident = { id: rid, name };
+    document.getElementById('resident-name-display').textContent = name;
+    renderVitalsTable();
+    renderMedsTable();
+    renderLogsTable();
+    checkTrends();
+}
+
+function liveSearchResident() {
+    const term = document.getElementById('searchResident').value.toLowerCase();
+    const sel  = document.getElementById('residentSelect');
+    Array.from(sel.options).forEach(opt => {
+        opt.hidden = term && !opt.text.toLowerCase().includes(term);
+    });
+}
+
+// =========================================================
+//  VITALS
+// =========================================================
+async function saveVitals() {
+    if (!selectedResident) { showToast('Please select a resident first.', 'danger'); return; }
+    const editId = parseInt(document.getElementById('vitals_edit_idx').value);
+    const body = {
+        resident_id:           selectedResident.id,
+        caregiver_user_id:     currentUser.user_id,
+        blood_pressure_systolic:  document.getElementById('v_systolic').value || null,
+        blood_pressure_diastolic: document.getElementById('v_diastolic').value || null,
+        blood_sugar:           document.getElementById('v_sugar').value || null,
+        temperature:           document.getElementById('v_temp').value || null,
+        heart_rate:            document.getElementById('v_hr').value || null,
+        mood:                  document.getElementById('v_mood').value || null,
+        notes:                 document.getElementById('v_notes').value || null,
+    };
+    if (!body.blood_pressure_systolic && !body.heart_rate) {
+        showToast('Enter at least BP or heart rate.', 'danger'); return;
+    }
+    if (editId >= 0) body.record_id = editId;
+
+    try {
+        await api.post('health', 'save', body);
+        bootstrap.Modal.getInstance(document.getElementById('vitalsModal')).hide();
+        clearVitalsForm();
+        await renderVitalsTable();
+        await checkTrends();
+        showToast('Health record saved.');
+    } catch(e) { showToast(e.message, 'danger'); }
+}
+
+function clearVitalsForm() {
+    ['v_systolic','v_diastolic','v_sugar','v_temp','v_hr','v_notes'].forEach(id => document.getElementById(id).value='');
+    document.getElementById('v_mood').value='';
+    document.getElementById('vitals_edit_idx').value='-1';
+}
+
+async function renderVitalsTable() {
+    const filterDate = document.getElementById('vitalsFilterDate').value;
+    const tbody = document.getElementById('vitalsTableBody');
+    if (!selectedResident) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Select a resident first.</td></tr>';
+        return;
+    }
+    const params = { resident_id: selectedResident.id };
+    if (filterDate) params.date = filterDate;
+    const qs = new URLSearchParams({ action: 'list', ...params }).toString();
+    const res = await fetch(`api/health.php?${qs}`);
+    const rows = await res.json();
+
+    if (!rows || rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No health records. Click "New Entry" to add.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = rows.map(v => {
+        const bp = (v.blood_pressure_systolic && v.blood_pressure_diastolic)
+            ? `${v.blood_pressure_systolic}/${v.blood_pressure_diastolic}` : '—';
+        const flags = (v.abnormal_flags || '').split(',').filter(Boolean);
+        const statusBadge = v.overall_status === 'NORMAL'
+            ? `<span class="badge" style="background-color:#008080">Normal</span>`
+            : `<span class="badge bg-${v.overall_status==='CRITICAL'?'dark':'danger'}">${flags.join(', ') || v.overall_status}</span>`;
+        const ts = new Date(v.recorded_at).toLocaleString();
+        return `<tr>
+            <td class="small">${ts}</td>
+            <td>${bp}</td>
+            <td>${v.blood_sugar || '—'}</td>
+            <td>${v.temperature || '—'}</td>
+            <td>${v.heart_rate || '—'}</td>
+            <td>${statusBadge}</td>
+            <td class="text-end">
+                <button class="btn btn-sm btn-outline-secondary py-0 me-1" onclick="editVitals(${v.record_id})"><i class="bi bi-pencil"></i></button>
+                <button class="btn btn-sm btn-outline-danger py-0" onclick="deleteVitals(${v.record_id})"><i class="bi bi-trash"></i></button>
+            </td>
+        </tr>`;
+    }).join('');
+}
+
+async function editVitals(recordId) {
+    const qs  = new URLSearchParams({ action: 'list', resident_id: selectedResident.id }).toString();
+    const res = await fetch(`api/health.php?${qs}`);
+    const rows = await res.json();
+    const v = rows.find(r => r.record_id === recordId);
+    if (!v) return;
+    document.getElementById('vitals_edit_idx').value = recordId;
+    document.getElementById('v_systolic').value = v.blood_pressure_systolic || '';
+    document.getElementById('v_diastolic').value = v.blood_pressure_diastolic || '';
+    document.getElementById('v_sugar').value = v.blood_sugar || '';
+    document.getElementById('v_temp').value = v.temperature || '';
+    document.getElementById('v_hr').value = v.heart_rate || '';
+    document.getElementById('v_mood').value = v.mood || '';
+    document.getElementById('v_notes').value = v.notes || '';
+    new bootstrap.Modal(document.getElementById('vitalsModal')).show();
+}
+
+async function deleteVitals(recordId) {
+    if (!confirm('Delete this health record?')) return;
+    await api.post('health', 'delete', { record_id: recordId, resident_id: selectedResident.id });
+    await renderVitalsTable();
+    await checkTrends();
+    showToast('Record deleted.', 'danger');
+}
+
+function clearVitalsFilter() {
+    document.getElementById('vitalsFilterDate').value = '';
+    renderVitalsTable();
+}
+
+// =========================================================
+//  MEDICATIONS
+// =========================================================
+let medEntryCount = 1;
+
+function addAnotherMed() {
+    const container = document.getElementById('medicationsContainer');
+    const i = medEntryCount++;
+    container.insertAdjacentHTML('beforeend', `
+        <div class="med-entry border rounded p-3 mb-2" id="med_entry_${i}">
+            <div class="d-flex justify-content-between mb-2">
+                <span class="small fw-bold text-muted">Medication #${i+1}</span>
+                <button class="btn btn-sm btn-outline-danger py-0" onclick="removeMedEntry(${i})"><i class="bi bi-x"></i></button>
+            </div>
+            <div class="row g-2">
+                <div class="col-12"><label class="small fw-bold">Medication Name *</label><input type="text" class="form-control form-control-sm med_name" placeholder="Medication name"></div>
+                <div class="col-6"><label class="small fw-bold">Dosage *</label><input type="text" class="form-control form-control-sm med_dosage" placeholder="e.g. 500mg"></div>
+                <div class="col-6"><label class="small fw-bold">Scheduled Time *</label><input type="time" class="form-control form-control-sm med_time"></div>
+                <div class="col-6"><label class="small fw-bold">Start Date</label><input type="date" class="form-control form-control-sm med_start"></div>
+                <div class="col-6"><label class="small fw-bold">End Date</label><input type="date" class="form-control form-control-sm med_end"></div>
+                <div class="col-12"><label class="small fw-bold">Instructions</label><input type="text" class="form-control form-control-sm med_instructions" placeholder="e.g. Take with food"></div>
+            </div>
+        </div>`);
+}
+function removeMedEntry(i) { document.getElementById('med_entry_'+i)?.remove(); }
+
+async function saveMedications() {
+    if (!selectedResident) { showToast('Please select a resident first.', 'danger'); return; }
+    const entries  = document.querySelectorAll('.med-entry');
+    const medications = [];
+    entries.forEach(entry => {
+        const name = entry.querySelector('.med_name').value.trim();
+        const dosage = entry.querySelector('.med_dosage').value.trim();
+        const time   = entry.querySelector('.med_time').value;
+        if (!name || !dosage) return;
+        medications.push({
+            medication_name: name, dosage, scheduled_time: time,
+            start_date: entry.querySelector('.med_start').value || null,
+            end_date:   entry.querySelector('.med_end').value   || null,
+            instructions: entry.querySelector('.med_instructions').value || null,
+        });
+    });
+    if (!medications.length) { showToast('Enter at least one medication.', 'danger'); return; }
+    try {
+        await api.post('medications', 'create', { resident_id: selectedResident.id, medications });
+        bootstrap.Modal.getInstance(document.getElementById('addMedModal')).hide();
+        document.getElementById('medicationsContainer').innerHTML = `
+            <div class="med-entry border rounded p-3 mb-2" id="med_entry_0">
+                <div class="row g-2">
+                    <div class="col-12"><label class="small fw-bold">Medication Name *</label><input type="text" class="form-control form-control-sm med_name" placeholder="e.g. Metformin"></div>
+                    <div class="col-6"><label class="small fw-bold">Dosage *</label><input type="text" class="form-control form-control-sm med_dosage" placeholder="e.g. 500mg"></div>
+                    <div class="col-6"><label class="small fw-bold">Scheduled Time *</label><input type="time" class="form-control form-control-sm med_time"></div>
+                    <div class="col-6"><label class="small fw-bold">Start Date</label><input type="date" class="form-control form-control-sm med_start"></div>
+                    <div class="col-6"><label class="small fw-bold">End Date</label><input type="date" class="form-control form-control-sm med_end"></div>
+                    <div class="col-12"><label class="small fw-bold">Instructions</label><input type="text" class="form-control form-control-sm med_instructions" placeholder="e.g. Take with food"></div>
+                </div>
+            </div>`;
+        medEntryCount = 1;
+        await renderMedsTable();
+        showToast(`${medications.length} medication(s) added.`);
+    } catch(e) { showToast(e.message, 'danger'); }
+}
+
+async function markMed(medId, status) {
+    try {
+        await api.post('medications', 'log', {
+            medication_id:    medId,
+            caregiver_user_id: currentUser.user_id,
+            resident_id:      selectedResident.id,
+            status,
+            scheduled_datetime: new Date().toISOString().slice(0,19).replace('T',' '),
+        });
+        await renderMedsTable();
+        if (status === 'MISSED') {
+            addAlert(`⚠ Missed medication logged for <strong>${selectedResident.name}</strong>.`, 'danger');
+            showToast('Medication marked as MISSED.', 'warning');
+        } else {
+            showToast('Medication marked as GIVEN.');
+        }
+    } catch(e) { showToast(e.message, 'danger'); }
+}
+
+async function deleteMed(medId) {
+    if (!confirm('Delete this medication entry?')) return;
+    await api.post('medications', 'delete', { medication_id: medId });
+    await renderMedsTable();
+    showToast('Medication deleted.', 'danger');
+}
+
+async function renderMedsTable() {
+    const tbody = document.getElementById('medsTableBody');
+    if (!selectedResident) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Select a resident first.</td></tr>';
+        return;
+    }
+    const qs  = new URLSearchParams({ action: 'list', resident_id: selectedResident.id }).toString();
+    const res = await fetch(`api/medications.php?${qs}`);
+    const rows = await res.json();
+    if (!rows || rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No medications scheduled. Click "Add Medication".</td></tr>';
+        return;
+    }
+    tbody.innerHTML = rows.map(m => {
+        const statusClass = m.today_status === 'GIVEN' ? 'status-given' : m.today_status === 'MISSED' ? 'status-missed' : 'status-pending';
+        const givenAt = m.given_datetime ? new Date(m.given_datetime).toLocaleTimeString() : '—';
+        return `<tr>
+            <td><strong>${m.medication_name}</strong><br><small class="text-muted">${m.instructions||''}</small></td>
+            <td>${m.dosage}</td>
+            <td>${m.scheduled_time}</td>
+            <td class="${statusClass}">${m.today_status}</td>
+            <td class="small text-muted">${givenAt}</td>
+            <td class="text-center">
+                ${m.today_status === 'PENDING' ? `
+                    <button class="btn btn-sm btn-success py-0 me-1" onclick="markMed(${m.medication_id},'GIVEN')">Given</button>
+                    <button class="btn btn-sm btn-danger py-0 me-1" onclick="markMed(${m.medication_id},'MISSED')">Missed</button>` : ''}
+                <button class="btn btn-sm btn-outline-danger py-0" onclick="deleteMed(${m.medication_id})"><i class="bi bi-trash"></i></button>
+            </td>
+        </tr>`;
+    }).join('');
+}
+
+// =========================================================
+//  DAILY LOGS (stored as health record notes for simplicity)
+// =========================================================
+
+const sessionLogs = JSON.parse(sessionStorage.getItem('cg_logs') || '[]');
+
+function saveLog() {
+    if (!selectedResident) { showToast('Please select a resident first.', 'danger'); return; }
+    const type    = document.getElementById('log_type').value;
+    const note    = document.getElementById('log_note_input').value.trim();
+    const content = document.getElementById('log_content').value.trim();
+    if (!content) { showToast('Please enter an observation.', 'danger'); return; }
+    sessionLogs.unshift({
+        resident: selectedResident.name, type, note, content,
+        timestamp: new Date().toLocaleString()
+    });
+    sessionStorage.setItem('cg_logs', JSON.stringify(sessionLogs));
+    document.getElementById('log_content').value = '';
+    document.getElementById('log_note_input').value = '';
+    renderLogsTable();
+    showToast('Observation log saved.');
+}
+
+function deleteLog(idx) {
+    sessionLogs.splice(idx, 1);
+    sessionStorage.setItem('cg_logs', JSON.stringify(sessionLogs));
+    renderLogsTable();
+    showToast('Log deleted.', 'danger');
+}
+
+function renderLogsTable() {
+    const rows  = sessionLogs.filter(l => !selectedResident || l.resident === selectedResident.name);
+    const tbody = document.getElementById('logsTableBody');
+    if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-muted small text-center py-3">No logs yet.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = rows.map((l, i) => `
+        <tr>
+            <td class="small">${l.timestamp}</td>
+            <td class="small">${l.resident}</td>
+            <td><span class="badge bg-secondary">${l.type}</span></td>
+            <td class="small">${l.note ? `<strong>${l.note}</strong> — ` : ''}${l.content}</td>
+            <td><button class="btn btn-sm btn-outline-danger py-0" onclick="deleteLog(${i})"><i class="bi bi-trash"></i></button></td>
+        </tr>`).join('');
+}
+
+// =========================================================
+//  HEALTH HISTORY SEARCH
+// =========================================================
+async function searchHistory() {
+    const name = document.getElementById('hist_name').value.trim();
+    const date = document.getElementById('hist_date').value;
+    const tbody = document.getElementById('historyTableBody');
+
+    // Find resident by name
+    const allRes = await api.get('users', 'residents');
+    const matched = (allRes || []).filter(r => !name || r.full_name.toLowerCase().includes(name.toLowerCase()));
+    if (!matched.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-muted text-center py-4">No residents found.</td></tr>';
+        return;
+    }
+
+    const allRows = [];
+    for (const r of matched) {
+        const params = { resident_id: r.resident_id };
+        if (date) params.date = date;
+        const qs  = new URLSearchParams({ action: 'list', ...params }).toString();
+        const res = await fetch(`api/health.php?${qs}`);
+        const rows = await res.json();
+        (rows || []).forEach(v => allRows.push({ ...v, full_name: r.full_name }));
+    }
+
+    if (!allRows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-muted text-center py-4">No records found.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = allRows.map(v => `
+        <tr>
+            <td class="small">${new Date(v.recorded_at).toLocaleString()}</td>
+            <td>${v.full_name}</td>
+            <td>${v.blood_pressure_systolic||'—'}/${v.blood_pressure_diastolic||'—'}</td>
+            <td>${v.blood_sugar||'—'}</td>
+            <td>${v.temperature||'—'}</td>
+            <td>${v.heart_rate||'—'}</td>
+            <td>${v.overall_status==='NORMAL'?`<span class="badge" style="background-color:#008080">Normal</span>`:`<span class="badge bg-danger">${v.overall_status}</span>`}</td>
+        </tr>`).join('');
+}
+
+function clearHistory() {
+    document.getElementById('hist_name').value='';
+    document.getElementById('hist_date').value='';
+    document.getElementById('historyTableBody').innerHTML = '<tr><td colspan="7" class="text-muted text-center py-4">Use the search fields above to find records.</td></tr>';
+}
+
+// =========================================================
+//  TREND ALERTS — compares last 5 vitals records
+// =========================================================
+async function checkTrends() {
+    const alertBox = document.getElementById('trend_alerts');
+    if (!selectedResident) return;
+    const qs  = new URLSearchParams({ action: 'list', resident_id: selectedResident.id }).toString();
+    const res = await fetch(`api/health.php?${qs}`);
+    const recs = await res.json();
+    const recent = (recs || []).slice(0, 5);
+
+    if (recent.length < 3) {
+        alertBox.innerHTML = '<div class="list-group-item small text-muted text-center py-4">No critical health alerts at this time.</div>';
+        return;
+    }
+    const scores = recent.map(v => (v.abnormal_flags || '').split(',').filter(Boolean).length);
+    const recentScore = scores.slice(0,3).reduce((a,b)=>a+b,0);
+    const olderScore  = scores.slice(2).reduce((a,b)=>a+b,0);
+    if (recentScore > olderScore && recentScore >= 2) {
+        addAlert(`🤖 AI Trend Alert: <strong>${selectedResident.name}</strong> shows a <strong>declining health trend</strong> over the last ${recent.length} records.`, 'danger');
+    } else {
+        alertBox.innerHTML = '<div class="list-group-item small text-muted text-center py-4">No critical health alerts at this time.</div>';
+    }
+}
+
+function addAlert(html, type) {
+    const alertBox = document.getElementById('trend_alerts');
+    const colorMap = { danger:'#cc0000', warning:'#856404', info:'#008080' };
+    alertBox.innerHTML = `<div class="list-group-item small py-3" style="color:${colorMap[type]||'#333'}">${html}</div>`;
+}
+
+function saveProfile() {
+    bootstrap.Modal.getInstance(document.getElementById('editProfileModal')).hide();
+    showToast('Profile updated.');
+
+    // Run this function when the dashboard loads
+document.addEventListener('DOMContentLoaded', function() {
+    updateMissedMeds();
+});
+
+function updateMissedMeds() {
+    console.log("Syncing missed medications...");
+    
+    // This triggers your PHP script in the background
+    fetch('api/check_missed_meds.php')
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                console.log('Sync Complete. New alerts created: ' + data.new_entries);
+               
+                if (typeof loadAlerts === "function") loadAlerts(); 
+            }
+        })
+        .catch(error => console.error('Error syncing meds:', error));
+     }}
+</script>
+</body>
+</html>

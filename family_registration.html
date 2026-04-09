@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Family Registration - CareCircle</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f4f7f6; min-height: 100vh; display: flex; align-items: center; }
+        .reg-card { 
+            max-width: 500px; width: 100%; margin: auto; 
+            border: none; border-top: 5px solid #008080; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1); 
+        }
+        .btn-teal { background-color: #008080; color: white; border: none; }
+        .btn-teal:hover { background-color: #006666; color: white; }
+        .form-label { font-weight: bold; color: #333; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card reg-card p-4 my-5">
+        <h3 class="text-center mb-2" style="color: #008080;">Family Registration</h3>
+        <p class="text-center text-muted mb-4 small">Create an account to request access to a resident's logs.</p>
+        
+        <form id="familyRegForm" enctype="multipart/form-data">
+            <div class="mb-3">
+                <label class="form-label">Your Full Name</label>
+                <input type="text" name="full_name" class="form-control" required>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Email Address</label>
+                <input type="email" name="email" class="form-control" required>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Password</label>
+                <input type="password" name="password" class="form-control" required>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Resident's Full Name</label>
+                <input type="text" name="resident_name" class="form-control" placeholder="Enter the person you are following" required>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Your Relationship</label>
+                <input type="text" name="relationship" class="form-control" placeholder="e.g., Daughter, Son, Spouse" required>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Profile Photo</label>
+                <input type="file" name="profile_photo" class="form-control" accept="image/*">
+            </div>
+
+            <button type="submit" class="btn btn-teal w-100 py-2">Submit Access Request</button>
+        </form>
+
+        <div class="text-center mt-3">
+            <a href="index.html" class="text-decoration-none small text-muted">Already have an account? Login</a>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('familyRegForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+
+    try {
+        const response = await fetch('api/family_registration.php', {
+            method: 'POST',
+            body: formData
+        });
+        const result = await response.json();
+
+        if (result.status === 'success') {
+            alert(result.message);
+            window.location.href ='home.html';
+        } else {
+            alert('Error: ' + result.message);
+        }
+    } catch (err) {
+        alert('Server error. Make sure api/family_registration.php exists.');
+    }
+};
+</script>
+
+</body>
+</html>
